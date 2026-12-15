@@ -36,13 +36,22 @@ module SkpCm
       def self.count_first_layer_components(entities, definitions)
         entities.each do |entity|
           if entity.is_a?(Sketchup::ComponentInstance)
-            name = entity.definition.name.split('#').first.strip
+            definition = entity.definition
+            name = item_name(definition.name, definition.get_attribute('dynamic_attributes', '_name'))
             definitions[name] += 1
           elsif entity.is_a?(Sketchup::Group)
             group_entities = entity.definition.entities
             count_first_layer_components(group_entities, definitions)
           end
         end
+      end
+
+      # "VB-3019#2" => "VB-3019". Editing several DC instances at once renames "VB-3019" to "VB-#19" (DC drops
+      # the trailing digits); its _name "VB3019" still has them, so put the dropped digits back.
+      def self.item_name(definition_name, dc_name)
+        base = definition_name.split('#').first.to_s.strip
+        dropped = dc_name.to_s[/\A#{Regexp.escape(base.gsub(/[^0-9A-Za-z]/, ''))}(\d+)\z/, 1]
+        dropped ? base + dropped : base
       end
 
       def self.save_to_csv(filename, project_number, revise_no, date_modified)

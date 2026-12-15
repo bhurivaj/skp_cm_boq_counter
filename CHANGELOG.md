@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- BoQ นับ VB-3019 แยกเป็น 2 รายการ (`VB-3019` กับ `VB-`) หลังเลือกหลายตัวแล้วแก้ค่า Dynamic Component พร้อมกัน — SketchUp เปลี่ยนชื่อ definition เป็น `VB-#n` ตอนนี้อ่านเลขที่หายไปจาก `_name` ของ DC แล้วนับรวมกลับเป็น `VB-3019`
+
 ## [2.0.1] - 2026-10-12
 
 ### Changed
