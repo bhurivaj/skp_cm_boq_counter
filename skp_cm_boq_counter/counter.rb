@@ -21,8 +21,8 @@ module SkpCm
         end
 
         # Each report keeps its own mode and counts, so two open reports never mix them
-        report = { parts: parts, selection_only: !parts.empty? }
-        report[:counts] = recount(parts, report[:selection_only])
+        report = { model: model, parts: parts, selection_only: !parts.empty? }
+        report[:counts] = recount(report)
         rates = Rates.table
 
         filename = get_sketchup_filename(model)
@@ -46,12 +46,19 @@ module SkpCm
         selection_only ? 'selection' : 'all'
       end
 
-      # Counts the way a report was opened: whole model, or its picked entities still in the model
-      def self.recount(parts, selection_only)
-        entities = selection_only ? parts.select(&:valid?) : Sketchup.active_model.entities
+      # Counts the way a report was opened: its own model (not whichever window is active now), or its picked
+      # entities still in that model
+      def self.recount(report)
+        entities = report[:selection_only] ? report[:parts].select(&:valid?) : report[:model].entities
         counts = Hash.new(0)
         count_first_layer_components(entities, counts)
         counts
+      end
+
+      # What the report's Update shows: fresh rows, the live picked count, today's date
+      def self.update_data(report, rates, today)
+        { 'rows' => Rates.rows(report[:counts], rates), 'mode' => mode(report[:selection_only]),
+          'picked' => report[:parts].count(&:valid?), 'ratesMissing' => rates.empty?, 'dateUpdated' => today }
       end
 
       # The first six columns stay as before (other tools read "Component Name"); weight / rent are appended
@@ -83,8 +90,8 @@ module SkpCm
         dropped ? base + dropped : base
       end
 
-      def self.save_to_csv(filename, project_number, revise_no, date_modified, counts)
-        model = Sketchup.active_model
+      # model: the report's own model (the CSV goes next to that file, not the active window's)
+      def self.save_to_csv(filename, project_number, revise_no, date_modified, counts, model)
         project_folder = File.dirname(model.path)
         
         if project_folder.empty?
@@ -129,7 +136,7 @@ module SkpCm
             revise_no = parsed_params["reviseNo"] || "R01"
             date_modified = parsed_params["dateUpdated"] || Date.today.strftime("%Y-%m-%d")
             
-            save_to_csv(filename, project_number, revise_no, date_modified, report[:counts])
+            save_to_csv(filename, project_number, revise_no, date_modified, report[:counts], report[:model])
           rescue => e
             UI.messagebox("Error processing save request: #{e.message}")
           end
@@ -138,10 +145,10 @@ module SkpCm
         # Recount the same way (whole model / picked entities) and refresh the table
         dlg.add_action_callback("update_boq") do |_dlg, _params|
           begin
-            report[:counts] = recount(report[:parts], report[:selection_only])
-            rates = Rates.table
-            data = { 'rows' => Rates.rows(report[:counts], rates), 'mode' => mode(report[:selection_only]),
-                     'picked' => report[:parts].size, 'ratesMissing' => rates.empty? }
+            next UI.messagebox('ไฟล์ของ BOQ นี้ถูกปิดไปแล้ว') unless report[:model].valid?
+
+            report[:counts] = recount(report)
+            data = update_data(report, Rates.table, Date.today.strftime('%Y-%m-%d'))
             dlg.execute_script("window.updateBoq && window.updateBoq(#{SkpCm::BoQCounter::HtmlGenerator.json_for_script(data)})")
           rescue => e
             UI.messagebox("อัปเดต BOQ ไม่ได้: #{e.message}")

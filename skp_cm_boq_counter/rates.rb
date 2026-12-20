@@ -9,10 +9,13 @@ module SkpCm
       # counts: { name => quantity } → [{ 'name', 'count', 'weight', 'rent_day' }] (0.0 when the code is unknown)
       def rows(counts, rates = table)
         counts.map do |name, count|
-          rate = rates[name] || {}
-          { 'name' => name, 'count' => count,
-            'weight' => rate.fetch('weight', 0.0).to_f, 'rent_day' => rate.fetch('rent_day', 0.0).to_f }
+          rate = rates[name].is_a?(Hash) ? rates[name] : {} # a hand-edited index.json must not stop the report
+          { 'name' => name, 'count' => count, 'weight' => number(rate['weight']), 'rent_day' => number(rate['rent_day']) }
         end
+      end
+
+      def number(value)
+        value.is_a?(Numeric) ? value.to_f : 0.0
       end
 
       # From SKP CM Component Library ≥ 0.5.0 (index.json `rates`); {} without it

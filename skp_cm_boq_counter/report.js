@@ -105,6 +105,7 @@ createApp({
       mode.value = boq.mode;
       picked.value = boq.picked;
       ratesMissing.value = boq.ratesMissing;
+      dateUpdated.value = boq.dateUpdated;
       showToast('อัปเดต BOQ แล้ว');
     };
 

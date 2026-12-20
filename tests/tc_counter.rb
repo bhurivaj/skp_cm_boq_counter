@@ -53,8 +53,25 @@ class TestCounter < Minitest::Test
   end
 
   def test_recount_counts_the_report_own_picked_parts_skipping_deleted
-    counts = C.recount([Part.new('VC-4203'), Part.new('VC-4203#1'), Part.new('BM-4206', false)], true)
-    assert_equal({ 'VC-4203' => 2 }, counts)
+    parts = [Part.new('VC-4203'), Part.new('VC-4203#1'), Part.new('BM-4206', false)]
+    assert_equal({ 'VC-4203' => 2 }, C.recount(parts: parts, selection_only: true))
+  end
+
+  Model = Struct.new(:entities)
+
+  def test_recount_whole_model_counts_the_report_own_model
+    report = { model: Model.new([Part.new('A')]), parts: [], selection_only: false }
+    assert_equal({ 'A' => 1 }, C.recount(report))
+  end
+
+  def test_update_data_counts_live_parts_and_sets_today
+    report = { parts: [Part.new('A'), Part.new('B', false)], selection_only: true, counts: { 'A' => 1 } }
+    data = C.update_data(report, {}, '2026-12-21')
+    assert_equal 1, data['picked']
+    assert_equal 'selection', data['mode']
+    assert_equal '2026-12-21', data['dateUpdated']
+    assert_equal true, data['ratesMissing']
+    assert_equal 'A', data['rows'][0]['name']
   end
 
   def test_csv_rows_keep_old_columns_and_append_weight_and_rent

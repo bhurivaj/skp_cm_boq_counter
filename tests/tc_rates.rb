@@ -13,6 +13,11 @@ class TestRates < Minitest::Test
                   { 'name' => 'Chair', 'count' => 1, 'weight' => 0.0, 'rent_day' => 0.0 }], rows
   end
 
+  def test_bad_rate_entries_read_as_zero
+    rows = R.rows({ 'A' => 1, 'B' => 1 }, { 'A' => 5, 'B' => { 'weight' => 'x', 'rent_day' => [1] } })
+    assert_equal [[0.0, 0.0], [0.0, 0.0]], rows.map { |r| r.values_at('weight', 'rent_day') }
+  end
+
   def test_table_is_empty_without_component_library
     refute defined?(SkpCm::ComponentLibrary)
     assert_equal({}, R.table)
