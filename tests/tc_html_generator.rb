@@ -36,8 +36,14 @@ class TestHtmlGenerator < Minitest::Test
 
   def test_boq_data
     expected = { 'rows' => [CHAIR], 'filename' => 'a.skp', 'projectNumber' => 'OPP-12345678901',
-                 'reviseNo' => 'R01', 'dateUpdated' => '2026-10-12', 'mode' => 'selection', 'picked' => 2 }
+                 'reviseNo' => 'R01', 'dateUpdated' => '2026-10-12', 'mode' => 'selection', 'picked' => 2,
+                 'ratesMissing' => false }
     assert_equal expected, boq_data(html)
+  end
+
+  def test_rates_missing_flag
+    page = G.generate_html([CHAIR], 'a.skp', 'OPP-1', 'R01', '2026-10-12', 'all', 0, true)
+    assert_equal true, boq_data(page)['ratesMissing']
   end
 
   def test_script_tag_in_name_is_escaped

@@ -31,6 +31,32 @@ class TestCounter < Minitest::Test
     assert_empty C.picked([Sketchup::Edge.new])
   end
 
+  Def = Struct.new(:name) do
+    def get_attribute(*)
+      nil
+    end
+  end
+
+  # A placed part; valid? false = deleted since the report opened
+  class Part < Sketchup::ComponentInstance
+    attr_reader :definition
+
+    def initialize(name, alive = true)
+      super()
+      @definition = Def.new(name)
+      @alive = alive
+    end
+
+    def valid?
+      @alive
+    end
+  end
+
+  def test_recount_counts_the_report_own_picked_parts_skipping_deleted
+    counts = C.recount([Part.new('VC-4203'), Part.new('VC-4203#1'), Part.new('BM-4206', false)], true)
+    assert_equal({ 'VC-4203' => 2 }, counts)
+  end
+
   def test_csv_rows_keep_old_columns_and_append_weight_and_rent
     rows = [{ 'name' => 'VC-4203', 'count' => 3, 'weight' => 1.2, 'rent_day' => 2.4 }]
     csv = C.csv_rows(rows, 'a.skp', 'OPP-1', 'R01', '2026-12-20')

@@ -9,6 +9,7 @@ createApp({
     const dateUpdated = ref(window.BOQ_DATA.dateUpdated);
     const mode = ref(window.BOQ_DATA.mode);
     const picked = ref(window.BOQ_DATA.picked);
+    const ratesMissing = ref(window.BOQ_DATA.ratesMissing);
     const modeLabel = computed(() => mode.value === 'selection' ? `เฉพาะที่เลือก (${picked.value} ชิ้น)` : 'ทั้งโมเดล');
 
     // Per-piece weight / rent come from Ruby (Rates); the totals are worked out here so sorting uses them too
@@ -103,6 +104,7 @@ createApp({
       data.value = boq.rows.map(withTotals);
       mode.value = boq.mode;
       picked.value = boq.picked;
+      ratesMissing.value = boq.ratesMissing;
       showToast('อัปเดต BOQ แล้ว');
     };
 
@@ -150,7 +152,7 @@ createApp({
     return { 
       sortedData, filteredData, sortTable, sortKey, sortOrder, filename, projectNumber, reviseNo, dateUpdated, 
       searchQuery, totalQuantity, totalWeight, totalRent, showSettings, settings, auth, authHint, toast,
-      modeLabel, rateColumns, fmt, saveCsv, saveSettings, openHubLogin, updateBoq
+      modeLabel, rateColumns, ratesMissing, fmt, saveCsv, saveSettings, openHubLogin, updateBoq
     };
   }
 }).mount('#app');

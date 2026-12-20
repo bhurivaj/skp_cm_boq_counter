@@ -140,3 +140,6 @@ button:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (prefers-reduced-motion: reduce) {
   .modal-overlay, .modal-content, .toast { animation: none; }
 }
+
+/* No weight / rent data on this machine yet */
+.rates-missing { margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-size: 13px; }
