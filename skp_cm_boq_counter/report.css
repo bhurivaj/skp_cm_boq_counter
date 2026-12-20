@@ -275,7 +275,7 @@ th {
 }
 
 th:hover { color: var(--ink); }
-th.num, td.num { text-align: right; width: 140px; }
+th.num, td.num { text-align: right; width: 110px; white-space: nowrap; }
 th .arrow { margin-left: 4px; color: var(--accent); }
 
 td {

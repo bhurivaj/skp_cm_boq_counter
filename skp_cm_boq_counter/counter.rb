@@ -4,6 +4,7 @@ require 'csv'
 require 'date'
 require 'json'
 require 'uri'
+require_relative 'rates'
 
 module SkpCm
   module BoQCounter
@@ -11,26 +12,59 @@ module SkpCm
       # Store selection state for later use
       @selection_only = false
       @cached_definitions = nil
+      @picked = [] # entities picked when the report opened (selection mode); Update recounts these
+      CSV_HEADER = ['Filename', 'Project Number', 'Revise No', 'Date Modified', 'Component Name', 'Quantity',
+                    'Weight (kg)', 'Total Weight (kg)', 'Rent/Day', 'Total Rent/Day'].freeze
 
       class << self
         attr_accessor :selection_only, :cached_definitions
       end
 
+      # Something selected → count it; nothing → ask to count the whole model
       def self.generate_boq
         model = Sketchup.active_model
-        @selection_only = UI.messagebox("Count only selected components?", MB_YESNO, "BoQ Counter") == IDYES
-        @cached_definitions = Hash.new(0)
-        
-        entities = @selection_only ? model.selection : model.entities
-        count_first_layer_components(entities, @cached_definitions)
-        
+        @picked = picked(model.selection.to_a)
+        if @picked.empty? && UI.messagebox('ไม่ได้เลือกอะไร — นับ BOQ ทั้งโมเดล?', MB_YESNO, 'BoQ Counter') != IDYES
+          return
+        end
+
+        @selection_only = !@picked.empty?
+        recount
+
         filename = get_sketchup_filename(model)
         project_number = extract_project_number(model.path)
         date_modified = Date.today.strftime("%Y-%m-%d")
         revise_no = "R01"
         
-        html_content = SkpCm::BoQCounter::HtmlGenerator.generate_html(@cached_definitions, filename, project_number, revise_no, date_modified)
+        html_content = SkpCm::BoQCounter::HtmlGenerator.generate_html(
+          Rates.rows(@cached_definitions), filename, project_number, revise_no, date_modified, mode, @picked.size
+        )
         show_web_dialog(html_content)
+      end
+
+      # Components and groups only (edges / faces selected alone mean "nothing selected")
+      def self.picked(entities)
+        entities.select { |e| e.is_a?(Sketchup::ComponentInstance) || e.is_a?(Sketchup::Group) }
+      end
+
+      def self.mode
+        @selection_only ? 'selection' : 'all'
+      end
+
+      # Counts again the same way the report was opened: whole model, or the picked entities still in it
+      def self.recount
+        entities = @selection_only ? @picked.select(&:valid?) : Sketchup.active_model.entities
+        @cached_definitions = Hash.new(0)
+        count_first_layer_components(entities, @cached_definitions)
+        @cached_definitions
+      end
+
+      # The first six columns stay as before (other tools read "Component Name"); weight / rent are appended
+      def self.csv_rows(rows, filename, project_number, revise_no, date_modified)
+        [CSV_HEADER] + rows.map do |r|
+          [filename, project_number, revise_no, date_modified, r['name'], r['count'],
+           r['weight'], (r['weight'] * r['count']).round(2), r['rent_day'], (r['rent_day'] * r['count']).round(2)]
+        end
       end
 
       def self.count_first_layer_components(entities, definitions)
@@ -63,11 +97,7 @@ module SkpCm
           return
         end
         
-        definitions = @cached_definitions || Hash.new(0)
-        if definitions.empty?
-          entities = @selection_only ? model.selection : model.entities
-          count_first_layer_components(entities, definitions)
-        end
+        recount if (@cached_definitions || {}).empty?
         
         base_filename = filename.gsub('.skp', '')
         csv_filename = "#{revise_no}_#{date_modified}_#{base_filename}.csv"
@@ -75,10 +105,7 @@ module SkpCm
         
         begin
           CSV.open(csv_file, "w") do |csv|
-            csv << ["Filename", "Project Number", "Revise No", "Date Modified", "Component Name", "Quantity"]
-            definitions.each do |name, count|
-              csv << [filename, project_number, revise_no, date_modified, name, count]
-            end
+            csv_rows(Rates.rows(@cached_definitions), filename, project_number, revise_no, date_modified).each { |r| csv << r }
           end
           UI.messagebox("CSV file saved successfully:\n#{csv_file}")
         rescue Errno::EACCES => e
@@ -113,6 +140,17 @@ module SkpCm
           end
         end
         
+        # Recount the same way (whole model / picked entities) and refresh the table
+        dlg.add_action_callback("update_boq") do |_dlg, _params|
+          begin
+            recount
+            data = { 'rows' => Rates.rows(@cached_definitions), 'mode' => mode, 'picked' => @picked.size }
+            dlg.execute_script("window.updateBoq && window.updateBoq(#{SkpCm::BoQCounter::HtmlGenerator.json_for_script(data)})")
+          rescue => e
+            UI.messagebox("อัปเดต BOQ ไม่ได้: #{e.message}")
+          end
+        end
+
         # Callback for saving settings
         dlg.add_action_callback("save_settings") do |_dlg, params|
           begin

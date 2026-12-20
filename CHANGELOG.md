@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- หน้า BoQ Report: คอลัมน์ นน./ชิ้น, นน.รวม, เช่า/วัน/ชิ้น, เช่า/วัน รวม + ยอดรวมด้านบน (จาก SKP CM Component Library 0.5.0+; ไม่มีข้อมูล = 0)
+- ปุ่ม **อัปเดต BOQ** นับใหม่แบบเดิม (ทั้งโมเดล / ชิ้นที่เลือกไว้ตอนเปิด report) + ป้ายบอกว่านับแบบไหน
+- CSV: ต่อท้าย 4 คอลัมน์ `Weight (kg)`, `Total Weight (kg)`, `Rent/Day`, `Total Rent/Day` (6 คอลัมน์เดิมคงลำดับเดิม)
+
+### Changed
+- ปุ่ม BoQ Counter ไม่ถาม "Count only selected components?" แล้ว: มี component / group ที่เลือกไว้ → นับที่เลือกเลย; ไม่ได้เลือก → ถามว่าจะนับทั้งโมเดลไหม
+
 ## [2.0.2] - 2026-12-15
 
 ### Fixed

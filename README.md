@@ -10,6 +10,14 @@ SketchUp plugin สำหรับนับ component และสร้าง B
 
 SketchUp → Extensions → Extension Manager → Install Extension → เลือก `skp_cm_boq_counter_<version>.rbz`
 
+## ใช้งาน
+
+- กดปุ่ม **BoQ Counter**: ถ้าเลือก component / group ไว้ → นับเฉพาะที่เลือก; ไม่ได้เลือก → ถามว่าจะนับทั้งโมเดลไหม
+- หน้า report แสดง จำนวน, นน./ชิ้น, นน.รวม, เช่า/วัน/ชิ้น, เช่า/วัน รวม และยอดรวมด้านบน
+  — น้ำหนัก / ค่าเช่า มาจาก SKP CM Component Library **0.5.0+** (code ที่ไม่มีข้อมูล = 0)
+- **อัปเดต BOQ** นับใหม่แบบเดิม: ทั้งโมเดล หรือชิ้นเดิมที่เลือกไว้ตอนเปิด report
+- **Save as CSV**: คอลัมน์เดิม 6 คอลัมน์ + `Weight (kg)`, `Total Weight (kg)`, `Rent/Day`, `Total Rent/Day`
+
 ## บัญชี
 
 บัญชี Odoo จัดการที่การ์ด "บัญชี" ใน **SKP CM Extensions Hub 0.4.0+** — หัว BoQ Report แสดงสถานะ login จาก Hub

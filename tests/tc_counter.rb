@@ -2,6 +2,13 @@
 
 # Run (no SketchUp needed): ruby tests/tc_counter.rb
 require 'minitest/autorun'
+
+module Sketchup
+  class ComponentInstance; end
+  class Group; end
+  class Edge; end
+end
+
 require_relative '../skp_cm_boq_counter/counter'
 
 class TestCounter < Minitest::Test
@@ -15,6 +22,21 @@ class TestCounter < Minitest::Test
   def test_restores_digits_dropped_by_dc_multi_edit
     assert_equal 'VB-3019', C.item_name('VB-#19', 'VB3019')
     assert_equal 'VB-3422', C.item_name('VB-#2', 'VB3422')
+  end
+
+  def test_picked_keeps_components_and_groups_only
+    i = Sketchup::ComponentInstance.new
+    g = Sketchup::Group.new
+    assert_equal [i, g], C.picked([i, Sketchup::Edge.new, g])
+    assert_empty C.picked([Sketchup::Edge.new])
+  end
+
+  def test_csv_rows_keep_old_columns_and_append_weight_and_rent
+    rows = [{ 'name' => 'VC-4203', 'count' => 3, 'weight' => 1.2, 'rent_day' => 2.4 }]
+    csv = C.csv_rows(rows, 'a.skp', 'OPP-1', 'R01', '2026-12-20')
+    assert_equal ['Filename', 'Project Number', 'Revise No', 'Date Modified', 'Component Name', 'Quantity',
+                  'Weight (kg)', 'Total Weight (kg)', 'Rent/Day', 'Total Rent/Day'], csv.first
+    assert_equal ['a.skp', 'OPP-1', 'R01', '2026-12-20', 'VC-4203', 3, 1.2, 3.6, 2.4, 7.2], csv[1]
   end
 
   def test_plain_components_unchanged

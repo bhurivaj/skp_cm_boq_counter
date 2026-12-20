@@ -7,6 +7,22 @@ createApp({
     const projectNumber = ref(window.BOQ_DATA.projectNumber);
     const reviseNo = ref(window.BOQ_DATA.reviseNo);
     const dateUpdated = ref(window.BOQ_DATA.dateUpdated);
+    const mode = ref(window.BOQ_DATA.mode);
+    const picked = ref(window.BOQ_DATA.picked);
+    const modeLabel = computed(() => mode.value === 'selection' ? `เฉพาะที่เลือก (${picked.value} ชิ้น)` : 'ทั้งโมเดล');
+
+    // Per-piece weight / rent come from Ruby (Rates); the totals are worked out here so sorting uses them too
+    data.value.forEach(withTotals);
+    function withTotals(row) {
+      row.totalWeight = row.weight * row.count;
+      row.totalRent = row.rent_day * row.count;
+      return row;
+    }
+    const rateColumns = [
+      { key: 'weight', label: 'นน./ชิ้น' }, { key: 'totalWeight', label: 'นน.รวม (kg)' },
+      { key: 'rent_day', label: 'เช่า/วัน/ชิ้น' }, { key: 'totalRent', label: 'เช่า/วัน รวม (บาท)' }
+    ];
+    const fmt = (n) => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
     const sortKey = ref('name');
     const sortOrder = ref(1);
     const searchQuery = ref('');
@@ -76,6 +92,19 @@ createApp({
     const totalQuantity = computed(() => {
       return filteredData.value.reduce((sum, item) => sum + item.count, 0);
     });
+    const totalWeight = computed(() => filteredData.value.reduce((sum, item) => sum + item.totalWeight, 0));
+    const totalRent = computed(() => filteredData.value.reduce((sum, item) => sum + item.totalRent, 0));
+
+    // Recount in Ruby (same mode as when the report opened); Ruby answers through window.updateBoq
+    const updateBoq = () => {
+      if (window.sketchup && window.sketchup.update_boq) window.sketchup.update_boq('');
+    };
+    window.updateBoq = (boq) => {
+      data.value = boq.rows.map(withTotals);
+      mode.value = boq.mode;
+      picked.value = boq.picked;
+      showToast('อัปเดต BOQ แล้ว');
+    };
 
     const sortTable = (key) => {
       if (sortKey.value === key) {
@@ -120,8 +149,8 @@ createApp({
 
     return { 
       sortedData, filteredData, sortTable, sortKey, sortOrder, filename, projectNumber, reviseNo, dateUpdated, 
-      searchQuery, totalQuantity, showSettings, settings, auth, authHint, toast,
-      saveCsv, saveSettings, openHubLogin
+      searchQuery, totalQuantity, totalWeight, totalRent, showSettings, settings, auth, authHint, toast,
+      modeLabel, rateColumns, fmt, saveCsv, saveSettings, openHubLogin, updateBoq
     };
   }
 }).mount('#app');

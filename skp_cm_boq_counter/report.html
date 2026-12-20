@@ -62,7 +62,10 @@
         <input type="text" v-model="searchQuery" placeholder="Search components..." class="input">
       </div>
       <div class="stats">
+        นับ: <b>{{ modeLabel }}</b><span class="sep">|</span>
         Total Items: <b>{{ filteredData.length }}</b><span class="sep">|</span>Total Qty: <b>{{ totalQuantity }}</b>
+        <span class="sep">|</span>นน.รวม: <b>{{ fmt(totalWeight) }} kg</b>
+        <span class="sep">|</span>เช่า/วัน รวม: <b>{{ fmt(totalRent) }} บาท</b>
       </div>
     </div>
 
@@ -77,15 +80,19 @@
             <th @click="sortTable('count')" class="num">
               Quantity <span v-if="sortKey === 'count'" class="arrow">{{ sortOrder === 1 ? '▲' : '▼' }}</span>
             </th>
+            <th v-for="c in rateColumns" :key="c.key" @click="sortTable(c.key)" class="num">
+              {{ c.label }} <span v-if="sortKey === c.key" class="arrow">{{ sortOrder === 1 ? '▲' : '▼' }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="item in filteredData" :key="item.name">
             <td>{{ item.name }}</td>
             <td class="num">{{ item.count }}</td>
+            <td v-for="c in rateColumns" :key="c.key" class="num">{{ fmt(item[c.key]) }}</td>
           </tr>
           <tr v-if="filteredData.length === 0">
-            <td colspan="2" class="empty">No components found matching "{{ searchQuery }}"</td>
+            <td colspan="6" class="empty">No components found matching "{{ searchQuery }}"</td>
           </tr>
         </tbody>
       </table>
@@ -96,6 +103,9 @@
       <!-- Stock Request is paused while the document workflow changes -->
       <button disabled class="btn" title="ยังไม่พร้อมใช้งาน (กำลังปรับ workflow เอกสาร)">
         Send Stock Request
+      </button>
+      <button @click="updateBoq" class="btn" :title="'นับใหม่แบบ' + modeLabel">
+        อัปเดต BOQ
       </button>
       <button @click="saveCsv" class="btn btn-primary">
         Save as CSV

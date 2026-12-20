@@ -16,8 +16,10 @@ class TestHtmlGenerator < Minitest::Test
   G = SkpCm::BoQCounter::HtmlGenerator
   DIR = SkpCm::BoQCounter::PLUGIN_DIR
 
-  def html(data = { 'Chair' => 2 })
-    G.generate_html(data, 'a.skp', 'OPP-12345678901', 'R01', '2026-10-12')
+  CHAIR = { 'name' => 'Chair', 'count' => 2, 'weight' => 1.5, 'rent_day' => 4.0 }.freeze
+
+  def html(rows = [CHAIR], mode = 'selection', picked = 2)
+    G.generate_html(rows, 'a.skp', 'OPP-12345678901', 'R01', '2026-10-12', mode, picked)
   end
 
   def boq_data(page)
@@ -33,14 +35,14 @@ class TestHtmlGenerator < Minitest::Test
   end
 
   def test_boq_data
-    expected = { 'rows' => [{ 'name' => 'Chair', 'count' => 2 }], 'filename' => 'a.skp',
-                 'projectNumber' => 'OPP-12345678901', 'reviseNo' => 'R01', 'dateUpdated' => '2026-10-12' }
+    expected = { 'rows' => [CHAIR], 'filename' => 'a.skp', 'projectNumber' => 'OPP-12345678901',
+                 'reviseNo' => 'R01', 'dateUpdated' => '2026-10-12', 'mode' => 'selection', 'picked' => 2 }
     assert_equal expected, boq_data(html)
   end
 
   def test_script_tag_in_name_is_escaped
     name = %q(x</script><script>alert("1")</script>'"\\ ไทย)
-    page = html(name => 1)
+    page = html([CHAIR.merge('name' => name)])
     refute_includes page, 'x</script>'
     assert_equal name, boq_data(page)['rows'][0]['name']
   end
